@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Memotest Ecológico · Cofre Didáctico</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;800&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #87CEEB 0%, #b8e8f7 45%, #7ec850 45%, #5aab2e 100%);
+      display: flex; flex-direction: column; align-items: center;
+      padding: 20px 12px 40px;
+    }
+
+    /* ── CLOUDS ── */
+    .clouds { position: fixed; top: 0; left: 0; width: 100%; pointer-events: none; z-index: 0; }
+    .cloud {
+      position: absolute; background: #fff; border-radius: 40px; opacity: .82;
+      animation: drift linear infinite;
+    }
+    .cloud::before, .cloud::after {
+      content: ''; position: absolute; background: #fff; border-radius: 50%;
+    }
+    .cl1 { width: 90px; height: 28px; top: 22px; left: -100px; animation-duration: 28s; animation-delay: 0s; }
+    .cl1::before { width: 50px; height: 42px; top: -18px; left: 12px; }
+    .cl1::after  { width: 34px; height: 32px; top: -12px; left: 42px; }
+    .cl2 { width: 70px; height: 22px; top: 55px; left: -80px; animation-duration: 38s; animation-delay: -12s; }
+    .cl2::before { width: 38px; height: 32px; top: -14px; left: 8px; }
+    .cl2::after  { width: 28px; height: 26px; top: -10px; left: 30px; }
+    .cl3 { width: 110px; height: 32px; top: 14px; left: -120px; animation-duration: 44s; animation-delay: -22s; }
+    .cl3::before { width: 58px; height: 48px; top: -22px; left: 14px; }
+    .cl3::after  { width: 40px; height: 36px; top: -16px; left: 52px; }
+    @keyframes drift { from { left: -150px; } to { left: 110%; } }
+
+    /* ── SUN ── */
+    .sun {
+      position: fixed; top: 18px; right: 22px; width: 54px; height: 54px;
+      background: #FFD700; border-radius: 50%;
+      box-shadow: 0 0 0 8px rgba(255,215,0,.22), 0 0 0 16px rgba(255,215,0,.1);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 30px; z-index: 1;
+      animation: spin-slow 20s linear infinite;
+    }
+    .sun span { animation: spin-slow 20s linear infinite reverse; display: block; }
+    @keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    /* ── MAIN CARD ── */
+    .game-card {
+      position: relative; z-index: 2;
+      background: rgba(255,255,255,0.96);
+      border-radius: 24px; padding: 24px 20px 20px;
+      width: 100%; max-width: 520px;
+      border: 2.5px solid #1D9E75;
+    }
+
+    /* ── HEADER ── */
+    .brand-row {
+      display: flex; align-items: center; justify-content: center;
+      gap: 8px; margin-bottom: 8px;
+    }
+    .brand-badge {
+      background: #1D9E75; color: #fff;
+      font-size: 11px; font-weight: 700; letter-spacing: 1px;
+      padding: 3px 14px; border-radius: 20px; text-transform: uppercase;
+    }
+    .game-title {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(22px, 5vw, 30px);
+      color: #1b5e20; text-align: center; margin-bottom: 12px;
+      text-shadow: 1px 2px 0 #c8e6c9;
+    }
+
+    /* ── STATS ── */
+    .stats {
+      display: flex; justify-content: center; gap: 10px;
+      margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .stat {
+      background: #EAF3DE; border-radius: 10px;
+      padding: 5px 14px; font-size: 13px; font-weight: 700; color: #2e7d32;
+      border: 1px solid #c8e6c9;
+    }
+    .stat span { color: #1b5e20; font-size: 15px; }
+
+    /* ── MESSAGE ── */
+    .msg-box {
+      text-align: center; min-height: 26px;
+      font-size: 14px; font-weight: 700; color: #388e3c;
+      margin-bottom: 12px;
+    }
+
+    /* ── GRID ── */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px; margin-bottom: 16px;
+    }
+
+    /* ── CARDS ── */
+    .card-wrap {
+      perspective: 700px;
+      aspect-ratio: 1; cursor: pointer;
+    }
+    .card-inner {
+      width: 100%; height: 100%;
+      position: relative; transform-style: preserve-3d;
+      transition: transform 0.42s ease;
+      border-radius: 14px;
+    }
+    .card-wrap.flipped .card-inner,
+    .card-wrap.matched .card-inner { transform: rotateY(180deg); }
+
+    .card-face {
+      position: absolute; inset: 0;
+      border-radius: 14px;
+      backface-visibility: hidden;
+      display: flex; align-items: center; justify-content: center;
+      border: 2px solid rgba(0,0,0,.08);
+    }
+    .card-back {
+      background: linear-gradient(135deg, #1D9E75, #0F6E56);
+      flex-direction: column; gap: 2px;
+    }
+    .back-icon { font-size: 26px; line-height: 1; }
+    .back-brand {
+      font-size: 8px; font-weight: 700; color: #9FE1CB;
+      text-transform: uppercase; letter-spacing: 1px;
+    }
+    .card-front {
+      background: #fff;
+      transform: rotateY(180deg);
+      flex-direction: column; gap: 5px;
+      padding: 6px 4px;
+      border: 2px solid #e0e0e0;
+    }
+    .card-front .icon { font-size: 42px; line-height: 1; }
+    .card-front .label {
+      font-size: 10px; font-weight: 800;
+      color: #388e3c; text-align: center;
+      text-transform: uppercase; letter-spacing: .8px;
+      line-height: 1.2;
+    }
+    .card-wrap.matched .card-front {
+      background: #EAF3DE; border-color: #43a047;
+    }
+    .card-wrap.matched .card-front .label { color: #1b5e20; }
+    .card-wrap.wrong .card-inner { animation: shake .36s ease; }
+    @keyframes shake {
+      0%,100% { transform: rotateY(180deg) translateX(0); }
+      25%      { transform: rotateY(180deg) translateX(-7px); }
+      75%      { transform: rotateY(180deg) translateX(7px); }
+    }
+    .card-wrap:hover:not(.matched) .card-back { filter: brightness(1.08); }
+
+    /* ── WIN BANNER ── */
+    .win-banner {
+      display: none; text-align: center;
+      padding: 24px 16px; background: #EAF3DE;
+      border-radius: 18px; border: 2px solid #43a047;
+      margin-bottom: 16px; animation: pop .4s ease;
+    }
+    .win-banner.show { display: block; }
+    @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .win-emoji { font-size: 48px; margin-bottom: 8px; }
+    .win-title {
+      font-family: 'Fredoka One', cursive;
+      font-size: 26px; color: #1b5e20; margin-bottom: 6px;
+    }
+    .win-sub { font-size: 14px; color: #2e7d32; font-weight: 700; }
+    .win-stars { font-size: 28px; margin: 8px 0; letter-spacing: 4px; }
+
+    /* ── BUTTON ── */
+    .btn-row { display: flex; justify-content: center; }
+    .btn-new {
+      font-family: 'Fredoka One', cursive;
+      font-size: 16px; padding: 10px 32px;
+      background: #1D9E75; color: #fff;
+      border: none; border-radius: 30px; cursor: pointer;
+      transition: transform .15s, background .15s;
+    }
+    .btn-new:hover { background: #0F6E56; transform: scale(1.04); }
+    .btn-new:active { transform: scale(.97); }
+
+    /* ── DIFFICULTY ── */
+    .diff-row {
+      display: flex; justify-content: center; gap: 8px;
+      margin-bottom: 14px; flex-wrap: wrap;
+    }
+    .diff-btn {
+      font-size: 12px; font-weight: 700; padding: 5px 14px;
+      border-radius: 20px; border: 2px solid #1D9E75;
+      background: #fff; color: #1D9E75; cursor: pointer;
+      transition: all .15s;
+    }
+    .diff-btn.active, .diff-btn:hover {
+      background: #1D9E75; color: #fff;
+    }
+
+    /* ── FOOTER ── */
+    .footer {
+      margin-top: 18px; text-align: center;
+      font-size: 12px; color: rgba(255,255,255,.85);
+      font-weight: 700; letter-spacing: .3px; z-index: 2; position: relative;
+    }
+    .footer a { color: rgba(255,255,255,.85); text-decoration: none; }
+
+    /* ── GRASS ── */
+    .grass {
+      position: fixed; bottom: 0; left: 0; width: 100%;
+      height: 32px; z-index: 1; pointer-events: none;
+      background: #5aab2e; overflow: hidden;
+    }
+    .grass::before {
+      content: ''; position: absolute; bottom: 100%;
+      left: 0; width: 200%; height: 18px;
+      background: repeating-linear-gradient(
+        90deg,
+        transparent 0px, transparent 8px,
+        #43a047 8px, #43a047 12px,
+        transparent 12px, transparent 14px
+      );
+    }
+
+    /* Responsive */
+    @media (max-width: 400px) {
+      .grid { gap: 7px; }
+      .card-front .icon { font-size: 32px; }
+      .card-front .label { font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="clouds">
+    <div class="cloud cl1"></div>
+    <div class="cloud cl2"></div>
+    <div class="cloud cl3"></div>
+  </div>
+  <div class="sun"><span>☀️</span></div>
+
+  <div class="game-card">
+    <div class="brand-row">
+      <span style="font-size:18px;">🧰</span>
+      <span class="brand-badge">Cofre Didáctico</span>
+    </div>
+    <div class="game-title">🌍 Memotest Ecológico</div>
+
+    <div class="diff-row">
+      <button class="diff-btn active" onclick="setDiff(6,this)">Fácil (6 pares)</button>
+      <button class="diff-btn" onclick="setDiff(8,this)">Normal (8 pares)</button>
+      <button class="diff-btn" onclick="setDiff(10,this)">Difícil (10 pares)</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat">Intentos: <span id="moves">0</span></div>
+      <div class="stat">Pares: <span id="pairs">0</span> / <span id="total">6</span></div>
+      <div class="stat">Tiempo: <span id="timer">0s</span></div>
+    </div>
+
+    <div class="msg-box" id="msg">¡Tocá dos cartas para empezar!</div>
+
+    <div class="grid" id="grid"></div>
+
+    <div class="win-banner" id="win">
+      <div class="win-emoji">🎉</div>
+      <div class="win-stars" id="win-stars">⭐⭐⭐</div>
+      <div class="win-title">¡Ganaste!</div>
+      <div class="win-sub" id="win-sub"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-new" onclick="initGame()">🔄 Nueva partida</button>
+    </div>
+  </div>
+
+  <div class="footer">
+    Creado por <strong>Cofre Didáctico</strong> · @cofredidactico<br>
+    Día Mundial de la Tierra · 22 de Abril
+  </div>
+
+  <div class="grass"></div>
+
+  <script>
+    const ALL_PAIRS = [
+      { icon: '♻️',  label: 'RECICLAR'     },
+      { icon: '🌱',  label: 'PLANTAR'       },
+      { icon: '💧',  label: 'AGUA'          },
+      { icon: '☀️',  label: 'ENERGÍA SOLAR' },
+      { icon: '🌳',  label: 'ÁRBOL'         },
+      { icon: '🐝',  label: 'ABEJA'         },
+      { icon: '🚲',  label: 'BICICLETA'     },
+      { icon: '🌊',  label: 'OCÉANO'        },
+      { icon: '🍃',  label: 'NATURALEZA'    },
+      { icon: '🌍',  label: 'PLANETA'       },
+    ];
+
+    let cards = [], flipped = [], matched = 0, moves = 0, locked = false;
+    let timerInterval = null, seconds = 0, started = false;
+    let numPairs = 6;
+
+    function setDiff(n, btn) {
+      numPairs = n;
+      document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      initGame();
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function initGame() {
+      clearInterval(timerInterval);
+      seconds = 0; moves = 0; matched = 0; flipped = []; locked = false; started = false;
+      document.getElementById('moves').textContent = '0';
+      document.getElementById('pairs').textContent = '0';
+      document.getElementById('total').textContent = numPairs;
+      document.getElementById('timer').textContent = '0s';
+      document.getElementById('msg').textContent = '¡Tocá dos cartas para empezar!';
+      document.getElementById('win').classList.remove('show');
+      document.getElementById('grid').style.display = 'grid';
+
+      const selected = shuffle(ALL_PAIRS).slice(0, numPairs);
+      cards = shuffle([...selected, ...selected].map((p, i) => ({ ...p, uid: i })));
+
+      const cols = numPairs <= 6 ? 3 : 4;
+      document.getElementById('grid').style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+
+      renderGrid();
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('grid');
+      grid.innerHTML = '';
+      cards.forEach((card, idx) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'card-wrap';
+        wrap.dataset.idx = idx;
+        wrap.innerHTML = `
+          <div class="card-inner">
+            <div class="card-face card-back">
+              <span class="back-icon">🌿</span>
+              <span class="back-brand">Cofre Didáctico</span>
+            </div>
+            <div class="card-face card-front">
+              <span class="icon">${card.icon}</span>
+              <span class="label">${card.label}</span>
+            </div>
+          </div>`;
+        wrap.addEventListener('click', () => onCardClick(idx));
+        grid.appendChild(wrap);
+      });
+    }
+
+    function onCardClick(idx) {
+      if (locked) return;
+      const wrap = document.querySelector(`[data-idx="${idx}"]`);
+      if (!wrap || wrap.classList.contains('flipped') || wrap.classList.contains('matched')) return;
+
+      if (!started) {
+        started = true;
+        timerInterval = setInterval(() => {
+          seconds++;
+          document.getElementById('timer').textContent = seconds + 's';
+        }, 1000);
+      }
+
+      wrap.classList.add('flipped');
+      flipped.push(idx);
+
+      if (flipped.length === 2) {
+        locked = true;
+        moves++;
+        document.getElementById('moves').textContent = moves;
+        checkMatch();
+      }
+    }
+
+    function checkMatch() {
+      const [a, b] = flipped;
+      const cardA = cards[a], cardB = cards[b];
+      const wrapA = document.querySelector(`[data-idx="${a}"]`);
+      const wrapB = document.querySelector(`[data-idx="${b}"]`);
+
+      if (cardA.icon === cardB.icon) {
+        matched++;
+        document.getElementById('pairs').textContent = matched;
+        wrapA.classList.add('matched');
+        wrapB.classList.add('matched');
+        flipped = []; locked = false;
+        const messages = [
+          `¡Par encontrado! ${cardA.label} 🎉`,
+          `¡Muy bien! ${cardA.label} ✅`,
+          `¡Excelente! Encontraste ${cardA.label} 🌟`,
+          `¡Genial! ${cardA.label} 👏`,
+        ];
+        document.getElementById('msg').textContent = matched < numPairs
+          ? messages[Math.floor(Math.random() * messages.length)]
+          : '';
+        if (matched === numPairs) endGame();
+      } else {
+        document.getElementById('msg').textContent = '¡No es par! Intentá de nuevo 🔍';
+        wrapA.classList.add('wrong');
+        wrapB.classList.add('wrong');
+        setTimeout(() => {
+          wrapA.classList.remove('flipped', 'wrong');
+          wrapB.classList.remove('flipped', 'wrong');
+          flipped = []; locked = false;
+          document.getElementById('msg').textContent = 'Seguí buscando los pares...';
+        }, 950);
+      }
+    }
+
+    function endGame() {
+      clearInterval(timerInterval);
+      document.getElementById('grid').style.display = 'none';
+
+      const ratio = moves / numPairs;
+      let stars = ratio <= 1.4 ? '⭐⭐⭐' : ratio <= 2 ? '⭐⭐' : '⭐';
+      document.getElementById('win-stars').textContent = stars;
+
+      document.getElementById('win-sub').textContent =
+        `Encontraste los ${numPairs} pares en ${moves} intentos y ${seconds} segundos. ¡Sos un campeón ecológico! 🌍`;
+      document.getElementById('win').classList.add('show');
+    }
+
+    initGame();
+  </script>
+</body>
+</html>
